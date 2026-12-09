@@ -1,0 +1,35 @@
+# One-command local setup:  docker compose up --build   ->  http://localhost:8000
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      DB_NAME: food_delivery
+      JWT_SECRET: ${JWT_SECRET:-local-docker-secret-change-me}
+      CORS_ORIGINS: http://localhost:${APP_PORT:-8000}
+      SEED_DATA: "true"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  mongo-data:

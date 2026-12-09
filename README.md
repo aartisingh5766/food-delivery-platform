@@ -12,6 +12,7 @@
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white">
   <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Motor-47A248?logo=mongodb&logoColor=white">
   <img alt="JWT" src="https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
 </p>
 
 <p align="center">
@@ -72,6 +73,7 @@
 | Backend | FastAPI, Pydantic v2, Uvicorn, WebSockets |
 | Database | MongoDB with the async Motor driver |
 | Auth | JWT (PyJWT), bcrypt password hashing, OAuth2 password flow |
+| DevOps | Docker multi-stage build, Docker Compose |
 
 ## 🏗 Architecture
 
@@ -101,20 +103,44 @@ flowchart LR
 
 ## 🚀 Getting started
 
-### Prerequisites
+### Option A — Docker (one command)
+
+Requires only [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+git clone https://github.com/aartisingh5766/food-delivery-platform.git
+cd food-delivery-platform
+docker compose up --build
+```
+
+Open **http://localhost:8000** — the app, the API and Swagger docs (`/docs`) are all served from that one port.
+The first build takes a few minutes; later starts take seconds. Stop with `Ctrl+C`, or run `docker compose down` (add `-v` to also wipe the database).
+
+What runs:
+
+| Container | Image | Purpose |
+|---|---|---|
+| `mongo` | `mongo:7` | Database, data kept in the `mongo-data` volume, health-checked |
+| `app` | built from the multi-stage `Dockerfile` | Stage 1 builds the React app with Node; stage 2 runs FastAPI on Python 3.12 as a non-root user and serves both the API and the built frontend |
+
+The app starts only after MongoDB reports healthy. Use `APP_PORT=9000 docker compose up` if port 8000 is busy.
+
+### Option B — Run without Docker
+
+#### Prerequisites
 
 - Python 3.10+
 - Node.js 18+
 - MongoDB on `mongodb://localhost:27017` (or a MongoDB Atlas connection string)
 
-### 1. Clone
+#### 1. Clone
 
 ```bash
 git clone https://github.com/aartisingh5766/food-delivery-platform.git
 cd food-delivery-platform
 ```
 
-### 2. Backend (FastAPI)
+#### 2. Backend (FastAPI)
 
 ```bash
 cd backend
@@ -128,7 +154,7 @@ uvicorn app.main:app --reload --port 8000
 On first start the API creates the MongoDB indexes and seeds demo restaurants, menus and users.
 Swagger UI: **http://localhost:8000/docs**
 
-### 3. Frontend (React)
+#### 3. Frontend (React)
 
 ```bash
 cd frontend
@@ -160,6 +186,7 @@ Open **http://localhost:5173**. The Vite dev server proxies `/api` (including We
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins |
 | `SEED_DATA` | `true` | Seed demo data on start-up |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@foodhub.dev` / `admin123` | Seeded admin account |
+| `FRONTEND_DIST` | `frontend/dist` | Built React app that FastAPI serves (used by Docker) |
 
 ## 📚 API reference
 
@@ -275,17 +302,18 @@ food-delivery-platform/
 │   │   └── styles.css
 │   ├── index.html
 │   └── vite.config.js         # Dev proxy for /api and WebSockets
-└── docs/screenshots/
+├── docs/screenshots/
+├── Dockerfile                 # Multi-stage: Node build -> Python runtime (non-root)
+└── docker-compose.yml         # mongo + app, health checks, persistent volume
 ```
 
 ## 📦 Production build
 
-```bash
-cd frontend
-npm run build        # outputs static files to frontend/dist
-```
+The Docker image is the production build: FastAPI serves the API, WebSockets and the built React app from one origin
+(no CORS or proxy needed, and client-side routes such as `/orders/123` fall back to `index.html`).
 
-Serve `frontend/dist` from any static host and set `VITE_API_URL` at build time to point at the deployed API.
+Without Docker: run `npm run build` in `frontend/`, then start the backend — it automatically serves `frontend/dist` if it exists.
+Alternatively serve `frontend/dist` from any static host and set `VITE_API_URL` at build time to point at the deployed API.
 Run the API with `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1` (the WebSocket hub is in-memory, so use a single worker or add a shared broker such as Redis pub/sub to scale out).
 
 ## 👩‍💻 Author

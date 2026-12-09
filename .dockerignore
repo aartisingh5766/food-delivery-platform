@@ -1,0 +1,12 @@
+.git
+.gitignore
+.claude
+docs
+**/node_modules
+**/dist
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.env
+*.md

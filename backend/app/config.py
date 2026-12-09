@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -17,6 +18,10 @@ class Settings:
         if o.strip()
     ]
     SEED_DATA: bool = os.getenv("SEED_DATA", "true").lower() == "true"
+    # Built React app served by FastAPI in production (ignored if the folder has no index.html)
+    FRONTEND_DIST: str = os.getenv(
+        "FRONTEND_DIST", str(Path(__file__).resolve().parents[2] / "frontend" / "dist")
+    )
 
     # Pricing rules
     DELIVERY_FEE: float = 40.0
